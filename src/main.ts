@@ -1,7 +1,9 @@
 import type { State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
-import { parseSites } from "./parse";
+import { parseDepartures, parseSites } from "./parse";
+import { searchSites } from "./sites";
+import { createSiteElement, renderList } from "./render";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
 // Vilken hållplats, när källan är sl: ?site=1002
@@ -24,13 +26,19 @@ function findButton(selector: string): HTMLButtonElement {
   return found;
 }
 
+function findInput(selector: string): HTMLInputElement {
+  const found = document.querySelector(selector);
+  if (!(found instanceof HTMLInputElement)) throw new Error(`${selector} är inte ett input element`);
+  return found;
+}
+
 const el = {
   loadButton: findButton("#load-button"),
   loadLabel: find(".load-button__label"),
   status: find("#status"),
   savedSitesList: find("#saved-stops"),
   siteForm: find("#site-form"),
-  searchInput: find("#site-search"),
+  searchInput: findInput("#site-search"),
   searchResults: find("#search-results")
 };
 
@@ -43,7 +51,9 @@ const state: State = {
   sites: [],
   savedSites: [],
   selectedSiteId: null,
-  load: { kind: "idle" },
+  sitesLoad: { kind: "idle" },
+  departuresLoad: { kind: "idle" },
+  query: "",
 }
 // const state: { items: ListItem[]; skipped: number } = {
 //   items: [],
@@ -54,6 +64,7 @@ const state: State = {
 
 // Ritar det som finns i state just nu.
 function render(): void {
+  renderList(el.searchResults, searchSites(state.sites, state.query), createSiteElement);
   // renderList(el.list, state.items);
 
   // const skipped = state.skipped > 0 ? ` ${state.skipped} gick inte att använda.` : "";
@@ -86,23 +97,39 @@ function setButtonState(buttonState: ButtonState): void {
 
 async function loadSites(): Promise<void> {
   el.status.textContent = "Hämtar hållplatser";
-  state.load = { kind: "loading" };
+  state.sitesLoad = { kind: "loading" };
   try {
     const data = await fetchJson(SITES_URL, 10);
     const parsed = parseSites(data);
     state.sites = parsed.items;
     el.status.textContent = `Hämtade: ${parsed.items.length} hållplatser`;
-    state.load = { kind: "loaded" };
+    state.sitesLoad = { kind: "loaded" };
   } catch (error) {
-    if (error instanceof Error){
-        console.error(`Något gick fel vid hämtningen av hållplatserna: ${error.message}`);
-        state.load = { kind: "error", message: error.message }
-      }
-    state.load = { kind: "error", message: "Okänt fel" };
-    el.status.textContent = "Det gick inte att hämta hållplatserna";
+    const message = error instanceof Error ? error.message : String(error);
+    state.sitesLoad = { kind: "error", message: message };
+    el.status.textContent = "Det gick inte att hållplateserna";
   }
   
 }
+
+async function loadDepartures(siteId: number): Promise<void> {
+  state.departuresLoad = { kind: "loading" };
+  el.status.textContent = "Hämtar avgångar";
+  try {
+    const departures = parseDepartures(
+      await fetchJson(departureURL(siteId), 10),
+    );
+    state.departures = departures.items;
+    state.departuresLoad = { kind: "loaded" };
+    el.status.textContent = `Hämtade: ${departures.items.length} avgångar`;
+    console.log(departures);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    state.departuresLoad = { kind: "error", message: message };
+    el.status.textContent = "Det gick inte att hämta avgångarna";
+    }
+}
+
 
 // Hela vägen, i tre rader: hämta utifrån, gå över gränsen, spara i state.
 async function load(): Promise<void> {
@@ -116,13 +143,17 @@ async function load(): Promise<void> {
 
     render();
     setButtonState("success");
-    console.log(await fetchJson(departureURL(1003), 5))
   } catch (error) {
     // Det som kastas är också unknown.
     const message = error instanceof Error ? error.message : String(error);
     setButtonState("error");
     el.status.textContent = `Kunde inte ladda data (${message}).`;
   }
+}
+
+function setQuery(query: string): void {
+  state.query = query;
+  render();
 }
 
 
@@ -132,4 +163,8 @@ async function load(): Promise<void> {
 
 void loadSites();
 console.log(state)
+
 el.loadButton.addEventListener("click", () => void load());
+
+el.siteForm.addEventListener("submit", (event) => event.preventDefault());
+el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value))
