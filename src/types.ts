@@ -23,14 +23,39 @@
 // Det tar bara med id och titel. Följ ListItem genom parse.ts, main.ts och render.ts,
 // och byt sedan ut exemplet mot dina egna typer.
 
-// En rad i listan.
-export type ListItem = {
+
+type Status = 
+  | { kind: "onTime"; time: Date }
+  | { kind: "late"; scheduled: Date; expected: Date }
+  | { kind: "cancelled"; scheduled: Date }
+
+// En hållplats
+export type Site = {
   id: number;
-  title: string;
+  name: string;
 };
 
+// En avgång
+export type Departure = {
+  line: string;
+  mode: "BUS" | "METRO" | "TRAIN" | "TRAM" | "FERRY" | "SHIP" | "TAXI";
+  destination: string;
+  status: Status;
+}
+
+// Sparad hållplats + hur långt tid det tar att gå till den
+export type SavedSite = {
+  walkMinutes: number;
+} & Site
+
 // Det gränsen lämnar tillbaka: raderna som gick att använda, och hur många som inte gick.
-export type ParsedList = {
-  items: ListItem[];
+export type ParsedList<T> = {
+  items: T[];
   skipped: number;
 };
+
+export type State = {
+  departures: Departure[];
+  savedSites: SavedSite[];
+  selectedSiteId: number | null;
+}
