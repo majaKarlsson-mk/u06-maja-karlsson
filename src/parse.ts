@@ -68,7 +68,7 @@ function parseEach<T>(rawList: unknown[], parseItem: (raw: unknown) => T | null)
   return { items, skipped: parsed.length - items.length };
 }
 
-export function parseDepatures(data: unknown): ParsedList<Departure> {
+export function parseDepartures(data: unknown): ParsedList<Departure> {
   if (!isRecord(data) || !Array.isArray(data.departures)) {
     throw new Error("Svaret innehåller inga avgångar");
     
