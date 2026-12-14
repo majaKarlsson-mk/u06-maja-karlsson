@@ -39,7 +39,8 @@ const el = {
   savedSitesList: find("#saved-stops"),
   siteForm: find("#site-form"),
   searchInput: findInput("#site-search"),
-  searchResults: find("#search-results")
+  searchResults: find("#search-results"),
+  departureList: find("#departures"),
 };
 
 // ---------- 2. state – allt appen vet just nu ----------
@@ -167,4 +168,19 @@ console.log(state)
 el.loadButton.addEventListener("click", () => void load());
 
 el.siteForm.addEventListener("submit", (event) => event.preventDefault());
-el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value))
+el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value));
+el.searchResults.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("button");
+  if (!button) return;
+
+  const listItem = button.closest("li[data-site-id]");
+  if (!(listItem instanceof HTMLElement)) return;
+
+  const siteId = Number(listItem.dataset.siteId);
+  if (!siteId) return;
+
+  state.selectedSiteId = siteId;
+  loadDepartures(siteId)
+})
+ 
