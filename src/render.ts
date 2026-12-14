@@ -5,7 +5,7 @@
 
 import type { Site } from "./types";
 
-// ---------- Exemplet ----------
+
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
@@ -19,7 +19,11 @@ export function createSiteElement(site: Site, index: number): HTMLLIElement {
   siteName.className = "event__title";
   siteName.textContent = site.name;
 
-  body.append(siteName);
+  const saveSiteBtn = document.createElement("button");
+  saveSiteBtn.textContent = "Spara hållplats";
+  saveSiteBtn.dataset.siteId = String(site.id);
+
+  body.append(siteName, saveSiteBtn);
   li.append(body);
   return li;
 }
@@ -39,6 +43,8 @@ export function renderList<T>(
 
   list.replaceChildren(...items.map(createEl))
 }
+
+// ---------- Exemplet ----------
 
 // function itemToElement(item: ListItem, index: number): HTMLLIElement {
 //   const li = document.createElement("li");
