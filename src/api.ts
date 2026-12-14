@@ -3,26 +3,6 @@ export const SITES_URL = "/data/sites.json";
 export function departureURL(siteId: number): string {
   return `https://transport.integration.sl.se/v1/sites/${siteId}/departures`;
 }
-
-// Hämtar data utifrån. Filen vet inte vad datan innehåller, och lovar därför ingenting om den.
-
-// Väljer adress utifrån ?source= i adressfältet.
-export function urlFor(source: string | null, site: string): string {
-  switch (source) {
-    case "sl":
-      // Riktiga avgångar från SL. Byt hållplats med ?site=
-      return `https://transport.integration.sl.se/v1/sites/${encodeURIComponent(site)}/departures`;
-    case "trasig":
-      // Samma evenemang, men några av dem är trasiga. Bra för att testa din kontroll.
-      return "/data/events-trasig.json";
-    case "broken":
-      // En fil som inte finns. Bra för att testa felläget.
-      return "/data/finns-inte.json";
-    default:
-      return "/data/events.json";
-  }
-}
-
 // Låtsas att nätet är långsamt, så att laddningsläget hinner synas.
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
