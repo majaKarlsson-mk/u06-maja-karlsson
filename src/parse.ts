@@ -14,49 +14,78 @@
 // Ingen annan fil läser rådata. Allt innanför gränsen litar på typerna,
 // och behöver därför inte kontrollera något en gång till.
 
-import type { ListItem, ParsedList } from "./types";
+import { TRANSPORT_MODES, type Departure, type Site, type TransportMode, type Status, type ParsedList } from "./types";
 
-// ---------- Exemplet ----------
-//
-// Exemplet känner bara igen evenemang, och tar bara med id och titel.
-// Prova ?source=trasig och ?source=sl och se vad gränsen säger.
-//
-// Två beslut är redan tagna här. Är de rätt för din app?
-//   - Saknas hela listan kastas ett fel, och appen visar felläget.
-//   - Är en enda rad trasig hoppas den över, och resten visas.
-
-export function parseList(data: unknown): ParsedList {
-  if (typeof data !== "object" || data === null) {
-    throw new Error("datan är inte ett objekt");
-  }
-  if (!("events" in data) || !Array.isArray(data.events)) {
-    throw new Error("datan innehåller ingen lista med evenemang");
-  }
-
-  // Array.isArray säger bara att det är en lista, inte vad som ligger i den.
-  const rawItems: unknown[] = data.events;
-
-  const items: ListItem[] = [];
-  let skipped = 0;
-
-  for (const raw of rawItems) {
-    const item = parseItem(raw);
-    if (item === null) {
-      skipped += 1;
-    } else {
-      items.push(item);
-    }
-  }
-
-  return { items, skipped };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
-// Kontrollerar en rad och översätter den. Lämnar tillbaka null om raden inte går att använda.
-function parseItem(raw: unknown): ListItem | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  if (!("id" in raw) || typeof raw.id !== "number") return null;
-  if (!("title" in raw) || typeof raw.title !== "string") return null;
-
-  // Bara det appen använder följer med in. Resten av datan stannar utanför.
-  return { id: raw.id, title: raw.title };
+function isTransportMode(value: unknown): value is TransportMode {
+  return typeof value === "string" && (TRANSPORT_MODES as readonly string[]).includes(value);
 }
+
+function parseDate(value:unknown): Date | null {
+  if (typeof value !== "string") return null;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function parseDeparture(data: unknown): Departure | null {
+  if (!isRecord(data)) return null;
+  if (typeof data.destination !== "string" || data.destination.trim() === "") return null;
+
+  if (!isRecord(data.line)) return null;
+  const { designation, transport_mode } = data.line;
+  if(typeof designation !== "string" || !isTransportMode(transport_mode)) return null;
+
+  const scheduled = parseDate(data.scheduled);
+  if (!scheduled) return null;
+
+  const expected = parseDate(data.expected);
+ 
+  let status: Status;
+  if (data.state === "CANCELLED") {
+    status = { kind: "cancelled", scheduled };
+  } else if (expected && expected.getTime() > scheduled.getTime()) {
+    status = { kind: "late", scheduled, expected };
+  } else {
+    status = { kind: "onTime", time: expected ?? scheduled };
+  }
+
+  return {
+    line: designation,
+    mode: transport_mode,
+    destination: data.destination,
+    status
+  }
+
+}
+
+function parseEach<T>(rawList: unknown[], parseItem: (raw: unknown) => T | null) {
+  const parsed = rawList.map(parseItem);
+  const items = parsed.filter(item => item !== null);
+  return { items, skipped: parsed.length - items.length };
+}
+
+export function parseDepatures(data: unknown): ParsedList<Departure> {
+  if (!isRecord(data) || !Array.isArray(data.departures)) {
+    throw new Error("Svaret innehåller inga avgångar");
+    
+  }
+  return parseEach(data.departures, parseDeparture)
+}
+
+function parseSite(value: unknown): Site | null {
+  if (!isRecord(value)) return null;
+  if ((typeof value.id !== "number" || typeof value.name !== "string" || value.name.trim() === "")) return null;
+
+  return { id: value.id, name: value.name }
+}
+
+export function parseSites(data: unknown): ParsedList<Site>{
+  if (!Array.isArray(data)) throw new Error("Listan för hållplatser saknas");
+  return parseEach(data, parseSite);
+}
+
+
