@@ -9,22 +9,21 @@ import type { Site } from "./types";
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
-  li.className = "site-list";
+  li.className = "search-result";
   li.style.setProperty("--i", String(index));
 
   // TODO ändra klassnamnen och sätt rätt styling på det
-  const body = document.createElement("div");
-  body.className = "event__body"; 
-  const siteName = document.createElement("h2");
-  siteName.className = "event__title";
+ 
+  const siteName = document.createElement("span");
+  siteName.className = "search-result__name";
   siteName.textContent = site.name;
 
   const saveSiteBtn = document.createElement("button");
+  saveSiteBtn.className = "search-result__button";
   saveSiteBtn.textContent = "Spara hållplats";
   saveSiteBtn.dataset.siteId = String(site.id);
 
-  body.append(siteName, saveSiteBtn);
-  li.append(body);
+  li.append(siteName, saveSiteBtn);
   return li;
 }
 
@@ -35,7 +34,7 @@ export function renderList<T>(
 ): void {
   if (items.length === 0){
     const empty = document.createElement("li");
-    empty.className = "events__empty";
+    empty.className = "list__empty";
     empty.textContent = "Inget att visa";
     list.replaceChildren(empty);
     return;
