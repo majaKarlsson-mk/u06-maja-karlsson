@@ -71,5 +71,7 @@ export type State = {
   sites: Site[];
   savedSites: SavedSite[];
   selectedSiteId: number | null;
-  load: LoadState
+  sitesLoad: LoadState;
+  departuresLoad: LoadState;
+  query: string,
 }
