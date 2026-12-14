@@ -24,7 +24,7 @@
 // och byt sedan ut exemplet mot dina egna typer.
 
 
-type Status = 
+export type Status = 
   | { kind: "onTime"; time: Date }
   | { kind: "late"; scheduled: Date; expected: Date }
   | { kind: "cancelled"; scheduled: Date }
@@ -35,10 +35,13 @@ export type Site = {
   name: string;
 };
 
+export const TRANSPORT_MODES = ["BUS", "METRO", "TRAIN", "TRAM", "FERRY", "SHIP", "TAXI"] as const;
+export type TransportMode = (typeof TRANSPORT_MODES)[number];
+
 // En avgång
 export type Departure = {
   line: string;
-  mode: "BUS" | "METRO" | "TRAIN" | "TRAM" | "FERRY" | "SHIP" | "TAXI";
+  mode: TransportMode;
   destination: string;
   status: Status;
 }
@@ -57,9 +60,16 @@ export type ParsedList<T> = {
   skipped: number;
 };
 
+export type LoadState = 
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "loaded" }
+
 export type State = {
   departures: Departure[];
   sites: Site[];
   savedSites: SavedSite[];
   selectedSiteId: number | null;
+  load: LoadState
 }
