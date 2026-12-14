@@ -3,9 +3,9 @@
 // Filen tar emot ListItem, inte unknown. Den behöver inte fråga om titeln finns,
 // för gränsen har redan lovat det.
 
-import type { Site } from "./types";
-
-
+import { countMinutesBetween, getDepartureTime } from "./catch";
+import type { Departure, Site, Status } from "./types";
+import { asserNever } from "./utils";
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
@@ -24,6 +24,47 @@ export function createSiteElement(site: Site, index: number): HTMLLIElement {
   saveSiteBtn.dataset.siteId = String(site.id);
 
   li.append(siteName, saveSiteBtn);
+  return li;
+}
+
+function statusText(status: Status): string {
+  switch(status.kind) {
+    case "onTime":
+      return "I tid";
+    case "late":
+      return `${countMinutesBetween(status.scheduled, status.expected)} min sen`;
+    case "cancelled":
+      return "Inställd";
+      default: 
+        return asserNever(status);
+  }
+}
+
+export function createDepartureElement(departure: Departure, index: number): HTMLLIElement {
+  const li = document.createElement("li");
+  li.className = "departure-item";
+  li.style.setProperty("--i", String(index));
+
+  const line = document.createElement("span");
+  line.className = "departure__name";
+  line.textContent = departure.line;
+
+  const destination = document.createElement("span");
+  destination.className = "departure__destination";
+  destination.textContent = departure.destination;
+
+  const status = document.createElement("span");
+  status.textContent = statusText(departure.status);
+
+  const departureTime = getDepartureTime(departure.status);
+  const time = document.createElement("time");
+  time.dateTime = departureTime.toISOString();
+  time.textContent = departureTime.toLocaleTimeString("sv-SE", {
+    hour: "2-digit",
+    minute: "2-digit"
+  }); 
+
+  li.append(line, destination, time, status);
   return li;
 }
 
