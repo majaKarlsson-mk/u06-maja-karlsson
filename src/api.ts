@@ -1,3 +1,9 @@
+export const SITES_URL = "/data/sites.json";
+
+export function departureURL(siteId: number): string {
+  return `https://transport.integration.sl.se/v1/sites/${siteId}/departures`;
+}
+
 // Hämtar data utifrån. Filen vet inte vad datan innehåller, och lovar därför ingenting om den.
 
 // Väljer adress utifrån ?source= i adressfältet.

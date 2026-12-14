@@ -1,7 +1,7 @@
 import { fetchJson, urlFor } from "./api";
 import { parseList } from "./parse";
 import { renderList } from "./render";
-import type { ListItem } from "./types";
+import type { ListItem, State } from "./types";
 import "./style.css";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
@@ -29,17 +29,25 @@ const el = {
   loadButton: findButton("#load-button"),
   loadLabel: find(".load-button__label"),
   status: find("#status"),
-  list: find("#list"),
+  savdeSitesList: find("#saved-stops"),
+  siteForm: find("#site-form"),
+  searchInput: find("#search"),
+  searchResults: find("#search-results")
 };
 
 // ---------- 2. state – allt appen vet just nu ----------
 
 // state innehåller bara appens egna typer, aldrig unknown.
 // Exemplet vet väldigt lite. Vilka lägen kan din app vara i, och vad vet den i varje läge?
-const state: { items: ListItem[]; skipped: number } = {
-  items: [],
-  skipped: 0,
-};
+const state: State = {
+  departures: [],
+  savedSites: [],
+  selectedSiteId: null,
+}
+// const state: { items: ListItem[]; skipped: number } = {
+//   items: [],
+//   skipped: 0,
+// };
 
 // ---------- 3. Actions – de enda funktionerna som ändrar något ----------
 

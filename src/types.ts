@@ -48,6 +48,9 @@ export type SavedSite = {
   walkMinutes: number;
 } & Site
 
+// Råd till användaren för en avgång
+export type CatchChance = "Hinner" | "Spring" | "Missar";
+
 // Det gränsen lämnar tillbaka: raderna som gick att använda, och hur många som inte gick.
 export type ParsedList<T> = {
   items: T[];
@@ -56,6 +59,7 @@ export type ParsedList<T> = {
 
 export type State = {
   departures: Departure[];
+  sites: Site[];
   savedSites: SavedSite[];
   selectedSiteId: number | null;
 }

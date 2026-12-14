@@ -9,8 +9,8 @@
     <main class="app">
       <header class="app__header">
         <div>
-          <h1 class="app__title">Din app</h1>
-          <p class="app__subtitle">Startrepo för u06. Byt namn, text och innehåll.</p>
+          <h1 class="app__title">SL-app Hinner jag?</h1>
+          <p class="app__subtitle">Maja Karlsson - u06</p>
         </div>
         <button class="load-button" id="load-button" type="button" data-state="idle">
           <span class="load-button__icon" aria-hidden="true"></span>
@@ -20,8 +20,14 @@
 
       <p class="status" id="status" role="status" aria-live="polite">Tryck på knappen för att ladda data.</p>
 
+      <form id="site-form">
+        <label for="site-search">Hållplats</label>
+        <input type="search" id="site-search">
+        <ul id="search-results"></ul>
+      </form>
+
       <!-- render.ts ritar listan här. Klasserna .events och .event finns i style.css. -->
-      <ul class="events" id="list" aria-label="Lista"></ul>
+      <ul class="events" id="saved-stops" aria-label="Lista"></ul>
     </main>
 
     <script type="module" src="/src/main.ts"></script>
