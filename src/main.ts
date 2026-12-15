@@ -3,7 +3,7 @@ import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
 import { parseDepartures, parseSites } from "./parse";
 import { addSavedSite, searchSites } from "./sites";
-import { createDepartureElement, createSiteElement, renderList } from "./render";
+import { createDepartureElement, createSavedSiteElement, createSiteElement, renderList } from "./render";
 import { catchChance } from "./catch";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
@@ -78,12 +78,18 @@ const state: State = {
 function render(): void {
  // Bör kanske ligga här så de visas när man klikcar ladda data? sen ändra searchsite
   const now = new Date();
-  renderList(el.searchResults, searchSites(state.sites, state.query), createSiteElement);
+
+  if (state.query.trim() === "") {
+    el.searchResults.replaceChildren();
+  } else {
+    renderList(el.searchResults, searchSites(state.sites, state.query), createSiteElement);
+  }
+  
 
   const walkMinutes = state.savedSites.find(s => s.id === state.selectedSiteId)?.walkMinutes ?? 0;
   renderList(el.departureList, state.departures, (departure, i) => createDepartureElement(departure, catchChance(departure, walkMinutes, now), i));
 
-  renderList(el.savedSitesList, state.savedSites, createSiteElement); // byt ut crateSiteElement mot createSavedSiteElement
+  renderList(el.savedSitesList, state.savedSites, createSavedSiteElement); 
 
   // const skipped = state.skipped > 0 ? ` ${state.skipped} gick inte att använda.` : "";
   // el.status.textContent = `Visar ${state.items.length} rader.${skipped}`;
@@ -222,6 +228,9 @@ el.saveDialog.addEventListener("close", () => {
   const siteId = Number(el.saveDialog.dataset.siteId);
   const site = state.sites.find(s => s.id === siteId);
   if (!site) return;
+
+  el.searchInput.value = "";
+  state.query = "";
 
   state.selectedSiteId = site.id;
   saveSite(site, el.walkInput.valueAsNumber);
