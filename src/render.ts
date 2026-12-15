@@ -4,8 +4,10 @@
 // för gränsen har redan lovat det.
 
 import { countMinutesBetween, getDepartureTime } from "./catch";
-import type { CatchChance, Departure, SavedSite, Site, Status } from "./types";
+import type { CatchChance, Departure, LoadState, SavedSite, Site, Status } from "./types";
 import { assertNever } from "./utils";
+import { catchChance } from "./catch";
+import { searchSites } from "./sites";
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
@@ -99,48 +101,81 @@ export function createDepartureElement(departure: Departure, chance: CatchChance
 export function renderList<T>(
   list: HTMLElement, 
   items: T[], 
-  createEl: (item: T, index: number) => HTMLLIElement
+  createEl: (item: T, index: number) => HTMLLIElement,
+  emptyText = "Inget att visa",
 ): void {
   if (items.length === 0){
-    const empty = document.createElement("li");
-    empty.className = "list__empty";
-    empty.textContent = "Inget att visa";
-    list.replaceChildren(empty);
+    renderMessage(list, emptyText);
     return;
   }
-
   list.replaceChildren(...items.map(createEl))
 }
 
-// ---------- Exemplet ----------
+export function renderDepartures(list: HTMLElement,
+   load: LoadState<Departure[]>, 
+   walkMinutes: number, 
+   now: Date): void {
+    switch(load.kind) {
+      case "idle":
+        renderMessage(list, "Välj en hållplats för att se avgångar");
+        break;
+      case "loading":
+        renderMessage(list, "Hämtar avgångar...");
+        break;
+      case "error":
+        renderMessage(list, `Något gick fel: ${load.message}`);
+        break;
+      case "loaded":
+        renderList(
+          list,
+          load.data,
+          (departure, i) => createDepartureElement(departure, catchChance(departure, walkMinutes, now), i),
+          "Inga avgångar just nu",
+        );
+        if (load.skipped > 0) {
+          list.append(createMessageElement(`${load.skipped} avgångar gick inte att läsa`));
+        }
+        break;
+      default:
+        assertNever(load)
+    }
+   }
 
-// function itemToElement(item: ListItem, index: number): HTMLLIElement {
-//   const li = document.createElement("li");
-//   li.className = "event";
-//   // --i är radens plats i listan. style.css använder den för att låta raderna glida in en i taget.
-//   li.style.setProperty("--i", String(index));
+function createMessageElement(text: string): HTMLLIElement {
+  const li = document.createElement("li");
+  li.className = "list__empty"; // behåll klassen, så ser det ut som förut
+  li.textContent = text;
+  return li;
+}
 
-//   const body = document.createElement("div");
-//   body.className = "event__body";
-
-//   const title = document.createElement("h2");
-//   title.className = "event__title";
-//   // textContent, inte innerHTML: texten kommer utifrån och ska aldrig tolkas som HTML.
-//   title.textContent = item.title;
-
-//   body.append(title);
-//   li.append(body);
-//   return li;
-// }
-
-// export function renderList(listEl: HTMLElement, items: ListItem[]): void {
-//   if (items.length === 0) {
-//     const empty = document.createElement("li");
-//     empty.className = "events__empty";
-//     empty.textContent = "Inget att visa.";
-//     listEl.replaceChildren(empty);
-//     return;
-//   }
-
-//   listEl.replaceChildren(...items.map(itemToElement));
-// }
+function renderMessage(el: HTMLElement, text: string){
+  el.replaceChildren(createMessageElement(text))
+}
+export function renderSearchResults(list: HTMLElement, load: LoadState<Site[]>, query: string): void {
+  if (query.trim() === "") {
+    list.replaceChildren();
+    return;
+  }
+  switch(load.kind){
+    case "idle":
+    case "loading":
+      renderMessage(list, "Hämtar hållplatser");
+      break;
+    case "error":
+      renderMessage(list, `Något gick fel: ${load.message}`);
+      break
+    case "loaded":
+      renderList(
+        list,
+        searchSites(load.data, query),
+        createSiteElement,
+        "Ingen hållplats matchar",
+      );
+      if (load.skipped > 0) {
+        list.append(createMessageElement(`${load.skipped} hållplatser gick inte att läsa`));
+      }
+      break;
+      default: 
+        assertNever(load);
+  }
+}

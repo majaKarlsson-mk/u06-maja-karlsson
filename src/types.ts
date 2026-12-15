@@ -60,18 +60,16 @@ export type ParsedList<T> = {
   skipped: number;
 };
 
-export type LoadState = 
+export type LoadState<T> = 
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "loaded" }
+  | { kind: "loaded"; data: T; skipped: number }
 
 export type State = {
-  departures: Departure[];
-  sites: Site[];
+  departures: LoadState<Departure[]>;
+  sites: LoadState<Site[]>;
   savedSites: SavedSite[];
   selectedSiteId: number | null;
-  sitesLoad: LoadState;
-  departuresLoad: LoadState;
   query: string,
 }
