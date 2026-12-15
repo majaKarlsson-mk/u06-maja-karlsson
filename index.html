@@ -29,6 +29,15 @@
       <!-- render.ts ritar listan här. Klasserna .events och .event finns i style.css. -->
       <ul class="events" id="saved-stops" aria-label="Lista"></ul>
       <ul class="events" id="departures"></ul>
+
+      <dialog id="save-dialog">
+        <form method="dialog">
+          <p id="save-dialog-title"></p>
+          <label for="walk-minutes">Gångtid (min)</label>
+          <button value="cancel">Avbryt</button>
+          <button value="save">Spara</button>
+        </form> 
+      </dialog>
     </main>
 
     <script type="module" src="/src/main.ts"></script>
