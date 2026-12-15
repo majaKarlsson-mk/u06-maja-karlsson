@@ -1,10 +1,11 @@
 import type { Site, State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
-import { parseDepartures, parseSites } from "./parse";
+import { parseDepartures, parseSites, parseSavedSites } from "./parse";
 import { addSavedSite, searchSites } from "./sites";
 import { createDepartureElement, createSavedSiteElement, createSiteElement, renderList } from "./render";
 import { catchChance } from "./catch";
+import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
 // Vilken hållplats, när källan är sl: ?site=1002
@@ -156,9 +157,23 @@ async function loadDepartures(siteId: number): Promise<void> {
 
 function saveSite(site: Site, walkMinutes: number): void {
   state.savedSites = addSavedSite(state.savedSites, site, walkMinutes);
+  writeToStorage(SAVE_SITES_KEY, state.savedSites);
   render();
 }
 
+function loadSavedSites(): void {
+  try {
+    const parsed = parseSavedSites(readStorage(SAVE_SITES_KEY));
+    state.savedSites = parsed.items;
+    if (parsed.skipped > 0) {
+      el.status.textContent = `${parsed.skipped} sparade hållplatser gick inte att hämta`;
+    }
+  } catch {
+    state.savedSites = [];
+    el.status.textContent = "Dina sparade hållplatser gick inte att läsa"
+  }
+  render();
+}
 
 // Hela vägen, i tre rader: hämta utifrån, gå över gränsen, spara i state.
 async function load(): Promise<void> {
@@ -191,8 +206,9 @@ function setQuery(query: string): void {
 
 // ---------- 4. Wiring – lyssna på vad användaren vill, anropa en action ----------
 
+loadSavedSites();
 void loadSites();
-console.log(state)
+
 
 el.loadButton.addEventListener("click", () => void load());
 
