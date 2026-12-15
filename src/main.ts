@@ -2,9 +2,8 @@ import type { Site, State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
 import { parseDepartures, parseSites, parseSavedSites } from "./parse";
-import { addSavedSite, searchSites } from "./sites";
-import { createDepartureElement, createSavedSiteElement, createSiteElement, renderList } from "./render";
-import { catchChance } from "./catch";
+import { addSavedSite } from "./sites";
+import { createSavedSiteElement, renderDepartures, renderList, renderSearchResults } from "./render";
 import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
@@ -58,42 +57,26 @@ const el = {
 // ---------- 2. state – allt appen vet just nu ----------
 
 // state innehåller bara appens egna typer, aldrig unknown.
-// Exemplet vet väldigt lite. Vilka lägen kan din app vara i, och vad vet den i varje läge?
+
 const state: State = {
-  departures: [],
-  sites: [],
+  departures: { kind: "idle" },
+  sites: { kind: "idle" },
   savedSites: [],
   selectedSiteId: null,
-  sitesLoad: { kind: "idle" },
-  departuresLoad: { kind: "idle" },
   query: "",
 }
-// const state: { items: ListItem[]; skipped: number } = {
-//   items: [],
-//   skipped: 0,
-// };
 
 // ---------- 3. Actions – de enda funktionerna som ändrar något ----------
 
 // Ritar det som finns i state just nu.
 function render(): void {
- // Bör kanske ligga här så de visas när man klikcar ladda data? sen ändra searchsite
+
   const now = new Date();
-
-  if (state.query.trim() === "") {
-    el.searchResults.replaceChildren();
-  } else {
-    renderList(el.searchResults, searchSites(state.sites, state.query), createSiteElement);
-  }
-  
-
   const walkMinutes = state.savedSites.find(s => s.id === state.selectedSiteId)?.walkMinutes ?? 0;
-  renderList(el.departureList, state.departures, (departure, i) => createDepartureElement(departure, catchChance(departure, walkMinutes, now), i));
-
-  renderList(el.savedSitesList, state.savedSites, createSavedSiteElement); 
-
-  // const skipped = state.skipped > 0 ? ` ${state.skipped} gick inte att använda.` : "";
-  // el.status.textContent = `Visar ${state.items.length} rader.${skipped}`;
+  
+  renderSearchResults(el.searchResults, state.sites, state.query);
+  renderDepartures(el.departureList, state.departures, walkMinutes, now);
+  renderList(el.savedSitesList, state.savedSites, createSavedSiteElement);
 }
 
 type ButtonState = "idle" | "loading" | "success" | "error";
@@ -121,38 +104,33 @@ function setButtonState(buttonState: ButtonState): void {
 }
 
 async function loadSites(): Promise<void> {
-  el.status.textContent = "Hämtar hållplatser";
-  state.sitesLoad = { kind: "loading" };
+  state.sites = { kind: "loading" };
+  render();
   try {
-    const data = await fetchJson(SITES_URL, 10);
+    const data = await fetchJson(SITES_URL);
     const parsed = parseSites(data);
-    state.sites = parsed.items;
-    el.status.textContent = `Hämtade: ${parsed.items.length} hållplatser`;
-    state.sitesLoad = { kind: "loaded" };
+    state.sites = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
+
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    state.sitesLoad = { kind: "error", message: message };
-    el.status.textContent = "Det gick inte att hållplateserna";
+    state.sites = { kind: "error", message: message };
   }
-  
+  render();
 }
 
 async function loadDepartures(siteId: number): Promise<void> {
-  state.departuresLoad = { kind: "loading" };
-  el.status.textContent = "Hämtar avgångar";
+  state.departures = { kind: "loading" };
+  render();
   try {
-    const departures = parseDepartures(
-      await fetchJson(departureURL(siteId), 10),
-    );
-    state.departures = departures.items;
-    state.departuresLoad = { kind: "loaded" };
-    el.status.textContent = `Hämtade: ${departures.items.length} avgångar`;
-    render()
+    const data = await fetchJson(departureURL(siteId));
+    const parsed = parseDepartures(data);
+    state.departures = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
+
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    state.departuresLoad = { kind: "error", message: message };
-    el.status.textContent = "Det gick inte att hämta avgångarna";
-    }
+    state.departures = { kind: "error", message: message };
+  }
+  render();
 }
 
 function saveSite(site: Site, walkMinutes: number): void {
@@ -227,7 +205,8 @@ el.searchResults.addEventListener("click", (event) => {
   const siteId = Number(listItem.dataset.siteId);
   if (!siteId) return;
 
-  const site = state.sites.find(s => s.id === siteId);
+  if (state.sites.kind !== "loaded") return;
+  const site = state.sites.data.find(s => s.id === siteId);
   if(!site) return;
   
   el.saveDialog.dataset.siteId = String(siteId);
@@ -242,7 +221,8 @@ el.saveDialog.addEventListener("close", () => {
   if (el.saveDialog.returnValue !== "save") return;
   
   const siteId = Number(el.saveDialog.dataset.siteId);
-  const site = state.sites.find(s => s.id === siteId);
+  if (state.sites.kind !== "loaded") return;
+  const site = state.sites.data.find(s => s.id === siteId);
   if (!site) return;
 
   el.searchInput.value = "";
