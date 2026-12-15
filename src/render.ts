@@ -61,7 +61,7 @@ export function createDepartureElement(departure: Departure, chance: CatchChance
     chanceEl.className = "chance";
     chanceEl.dataset.chance = chance;
     chanceEl.textContent = chance;
-    li.append(chance)
+    li.append(chanceEl)
   }
 
   const departureTime = getDepartureTime(departure.status);
