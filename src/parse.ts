@@ -14,14 +14,14 @@
 // Ingen annan fil läser rådata. Allt innanför gränsen litar på typerna,
 // och behöver därför inte kontrollera något en gång till.
 
-import { TRANSPORT_MODES, type Departure, type Site, type TransportMode, type Status, type ParsedList } from "./types";
+import { TRANSPORT_MODES, type Departure, type Site, type TransportMode, type Status, type ParsedList, type SavedSite } from "./types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
 function isTransportMode(value: unknown): value is TransportMode {
-  return typeof value === "string" && (TRANSPORT_MODES as readonly string[]).includes(value);
+  return TRANSPORT_MODES.some(mode => mode === value);
 }
 
 function parseDate(value:unknown): Date | null {
@@ -88,4 +88,20 @@ export function parseSites(data: unknown): ParsedList<Site>{
   return parseEach(data, parseSite);
 }
 
+function parseSavedSite(value: unknown): SavedSite | null {
+  const site = parseSite(value);
+  if (!site || !isRecord(value)) return null;
+
+  const { walkMinutes } = value;
+  if (typeof walkMinutes !== "number" || !Number.isFinite(walkMinutes) || walkMinutes < 0) return null;
+
+  return {...site, walkMinutes };
+}
+
+export function parseSavedSites(data: unknown): ParsedList<SavedSite> {
+  if (data === null) return { items: [], skipped: 0 };
+  if (!Array.isArray(data)) throw new Error("Sparade hållplatser har fel format");
+
+  return parseEach(data, parseSavedSite);
+}
 
