@@ -4,7 +4,7 @@
 // för gränsen har redan lovat det.
 
 import { countMinutesBetween, getDepartureTime } from "./catch";
-import type { CatchChance, Departure, Site, Status } from "./types";
+import type { CatchChance, Departure, SavedSite, Site, Status } from "./types";
 import { assertNever } from "./utils";
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
@@ -17,12 +17,9 @@ export function createSiteElement(site: Site, index: number): HTMLLIElement {
   siteName.className = "search-result__name";
   siteName.textContent = site.name;
 
-  const saveSiteBtn = document.createElement("button");
-  saveSiteBtn.className = "search-result__button";
-  saveSiteBtn.textContent = "Spara hållplats";
+  const saveBtn = createButton("Spara hållplats", "search-result__button");
 
-
-  li.append(siteName, saveSiteBtn);
+  li.append(siteName, saveBtn);
   return li;
 }
 
@@ -37,6 +34,29 @@ function statusText(status: Status): string {
       default: 
         return assertNever(status);
   }
+}
+
+function createButton(text: string, className: string){
+  const button = document.createElement("button");
+  button.className = className;
+  button.textContent = text;
+  return button;
+}
+
+export function createSavedSiteElement(site: SavedSite) {
+  const li = document.createElement("li");
+  li.dataset.siteId = String(site.id);
+  // TODO kanske ändra klassnamnen.
+  li.className = "search-result";
+  const siteName = document.createElement("span");
+  siteName.className = "search-result__name";
+  siteName.textContent = site.name;
+
+  const showDeparturesBtn = createButton("Visa avgångar", "search-result__button");
+
+  li.append(siteName, showDeparturesBtn);
+  return li;
+
 }
 
 export function createDepartureElement(departure: Departure, chance: CatchChance | null, index: number): HTMLLIElement {
