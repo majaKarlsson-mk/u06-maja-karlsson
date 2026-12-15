@@ -4,16 +4,15 @@
 // för gränsen har redan lovat det.
 
 import { countMinutesBetween, getDepartureTime } from "./catch";
-import type { Departure, Site, Status } from "./types";
-import { asserNever } from "./utils";
+import type { CatchChance, Departure, Site, Status } from "./types";
+import { assertNever } from "./utils";
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "search-result";
   li.style.setProperty("--i", String(index));
+  li.dataset.siteId = String(site.id);
 
-  // TODO ändra klassnamnen och sätt rätt styling på det
- 
   const siteName = document.createElement("span");
   siteName.className = "search-result__name";
   siteName.textContent = site.name;
@@ -21,7 +20,7 @@ export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const saveSiteBtn = document.createElement("button");
   saveSiteBtn.className = "search-result__button";
   saveSiteBtn.textContent = "Spara hållplats";
-  saveSiteBtn.dataset.siteId = String(site.id);
+
 
   li.append(siteName, saveSiteBtn);
   return li;
@@ -36,11 +35,11 @@ function statusText(status: Status): string {
     case "cancelled":
       return "Inställd";
       default: 
-        return asserNever(status);
+        return assertNever(status);
   }
 }
 
-export function createDepartureElement(departure: Departure, index: number): HTMLLIElement {
+export function createDepartureElement(departure: Departure, chance: CatchChance | null, index: number): HTMLLIElement {
   const li = document.createElement("li");
   li.className = "departure-item";
   li.style.setProperty("--i", String(index));
@@ -55,6 +54,15 @@ export function createDepartureElement(departure: Departure, index: number): HTM
 
   const status = document.createElement("span");
   status.textContent = statusText(departure.status);
+
+  // Lägg span med klass chance och visa chance
+  if (chance !== null) {
+    const chanceEl = document.createElement("span");
+    chanceEl.className = "chance";
+    chanceEl.dataset.chance = chance;
+    chanceEl.textContent = chance;
+    li.append(chance)
+  }
 
   const departureTime = getDepartureTime(departure.status);
   const time = document.createElement("time");
