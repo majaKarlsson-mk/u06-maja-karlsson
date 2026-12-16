@@ -64,6 +64,7 @@ const state: State = {
   savedSites: [],
   selectedSiteId: null,
   query: "",
+  notice: "Välj en hållplats för att se avgångar.",
 }
 
 // ---------- 3. Actions – de enda funktionerna som ändrar något ----------
@@ -74,6 +75,7 @@ function render(): void {
   const now = new Date();
   const walkMinutes = state.savedSites.find(s => s.id === state.selectedSiteId)?.walkMinutes ?? 0;
 
+  if (state.notice !== null) el.status.textContent = state.notice;
   renderRefreshButton(el.loadButton, el.loadLabel, state.departures);
   renderSearchResults(el.searchResults, state.sites, state.query);
   renderDepartures(el.departureList, state.departures, walkMinutes, now);
@@ -123,11 +125,11 @@ function loadSavedSites(): void {
     const parsed = parseSavedSites(readStorage(SAVE_SITES_KEY));
     state.savedSites = parsed.items;
     if (parsed.skipped > 0) {
-      el.status.textContent = `${parsed.skipped} sparade hållplatser gick inte att hämta`;
+      state.notice = `${parsed.skipped} sparade hållplatser gick inte att hämta`;
     }
   } catch {
     state.savedSites = [];
-    el.status.textContent = "Dina sparade hållplatser gick inte att läsa"
+    state.notice = "Dina sparade hållplatser gick inte att läsa"
   }
   render();
 }

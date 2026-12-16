@@ -72,4 +72,5 @@ export type State = {
   savedSites: SavedSite[];
   selectedSiteId: number | null;
   query: string,
+  notice: string | null;
 }
