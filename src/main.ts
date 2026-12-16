@@ -3,7 +3,7 @@ import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
 import { parseDepartures, parseSites, parseSavedSites } from "./parse";
 import { addSavedSite } from "./sites";
-import { createSavedSiteElement, renderDepartures, renderList, renderSearchResults } from "./render";
+import { createSavedSiteElement, renderDepartures, renderList, renderRefreshButton, renderSearchResults } from "./render";
 import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
@@ -73,34 +73,11 @@ function render(): void {
 
   const now = new Date();
   const walkMinutes = state.savedSites.find(s => s.id === state.selectedSiteId)?.walkMinutes ?? 0;
-  
+
+  renderRefreshButton(el.loadButton, el.loadLabel, state.departures);
   renderSearchResults(el.searchResults, state.sites, state.query);
   renderDepartures(el.departureList, state.departures, walkMinutes, now);
   renderList(el.savedSitesList, state.savedSites, createSavedSiteElement);
-}
-
-type ButtonState = "idle" | "loading" | "success" | "error";
-
-const BUTTON_LABEL: Record<ButtonState, string> = {
-  idle: "Ladda data",
-  loading: "Laddar…",
-  success: "Klart!",
-  error: "Försök igen",
-};
-
-let resetTimer: number | undefined;
-
-// TypeScript säger bara vilket läge knappen är i. style.css bestämmer hur läget ser ut.
-function setButtonState(buttonState: ButtonState): void {
-  el.loadButton.dataset.state = buttonState;
-  el.loadLabel.textContent = BUTTON_LABEL[buttonState];
-  el.loadButton.disabled = buttonState === "loading";
-
-  // "Klart!" är ett ögonblick: tillbaka till vila efter 1,5 sekunder.
-  window.clearTimeout(resetTimer);
-  if (buttonState === "success") {
-    resetTimer = window.setTimeout(() => setButtonState("idle"), 1500);
-  }
 }
 
 async function loadSites(): Promise<void> {
@@ -155,27 +132,6 @@ function loadSavedSites(): void {
   render();
 }
 
-// Hela vägen, i tre rader: hämta utifrån, gå över gränsen, spara i state.
-async function load(): Promise<void> {
-  setButtonState("loading");
-
-  try {
-    // const data = await fetchJson(url, latency); // utifrån: unknown
-    // const parsed = parseList(data); // gränsen: unknown in, appens typer ut
-    // state.items = parsed.items; // appen: härifrån litar vi på typerna
-    // state.skipped = parsed.skipped;
-    await loadSites();
-
-    render();
-    setButtonState("success");
-  } catch (error) {
-    // Det som kastas är också unknown.
-    const message = error instanceof Error ? error.message : String(error);
-    setButtonState("error");
-    el.status.textContent = `Kunde inte ladda data (${message}).`;
-  }
-}
-
 function setQuery(query: string): void {
   state.query = query;
   render();
@@ -189,8 +145,10 @@ function setQuery(query: string): void {
 loadSavedSites();
 void loadSites();
 
-
-el.loadButton.addEventListener("click", () => void load());
+el.loadButton.addEventListener("click", () => {
+  if(state.selectedSiteId === null) return;
+  loadDepartures(state.selectedSiteId);
+});
 
 el.siteForm.addEventListener("submit", (event) => event.preventDefault());
 el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value));
