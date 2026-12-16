@@ -123,10 +123,12 @@ async function loadDepartures(siteId: number): Promise<void> {
   render();
   try {
     const data = await fetchJson(departureURL(siteId));
+    if (siteId !== state.selectedSiteId) return; // undvik att anropa nya avgångar om användaren har hunnit välja något annat innan svaret har kommit.
     const parsed = parseDepartures(data);
     state.departures = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
 
   } catch (error) {
+    if (siteId !== state.selectedSiteId) return;
     const message = error instanceof Error ? error.message : String(error);
     state.departures = { kind: "error", message: message };
   }
