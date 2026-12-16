@@ -65,8 +65,13 @@ export function createSavedSiteElement(site: SavedSite) {
   siteName.textContent = site.name;
 
   const showDeparturesBtn = createButton("Visa avgångar", "search-result__button");
+  showDeparturesBtn.dataset.action = "show";
 
-  li.append(siteName, showDeparturesBtn);
+  const removeBtn = createButton("Ta bort", "search-result__button");
+  removeBtn.dataset.action = "remove";
+
+
+  li.append(siteName, showDeparturesBtn, removeBtn);
   return li;
 
 }
