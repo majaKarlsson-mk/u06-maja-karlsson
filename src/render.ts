@@ -108,7 +108,7 @@ export function createDepartureElement(departure: Departure, chance: CatchChance
   mode.textContent = MODE_LABEL[departure.mode];
   mode.className = "departure__mode";
 
-  li.append(line, destination, time, status, mode);
+  li.append(mode, line, destination, time, status);
   return li;
 }
 
@@ -192,4 +192,29 @@ export function renderSearchResults(list: HTMLElement, load: LoadState<Site[]>, 
       default: 
         assertNever(load);
   }
+}
+
+export function renderRefreshButton(button: HTMLButtonElement, label: HTMLElement, state: LoadState<Departure[]>): void {
+  button.dataset.state = state.kind;
+  switch(state.kind) {
+  case "idle":
+    label.textContent = "Uppdatera avgångar";
+    button.disabled = true;
+    break;
+  case "loading":
+    label.textContent = "Laddar";
+    button.disabled = true;
+    break;
+  case "error":
+    label.textContent = "Något gick fel, försök igen";
+    button.disabled = false;
+    break;
+  case "loaded":
+    label.textContent = "Uppdatera avgångar";
+    button.disabled = false;
+    break;
+  default:
+    assertNever(state)
+  }
+    
 }
