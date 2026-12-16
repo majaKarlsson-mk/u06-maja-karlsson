@@ -91,7 +91,8 @@ body {
 }
 
 .load-button:disabled {
-  cursor: progress;
+  cursor: not-allowed;
+  background-color: var(--muted);
 }
 
 /* A ring with one side missing – it only looks like a spinner once it spins. */
@@ -106,14 +107,15 @@ body {
 
 .load-button[data-state="loading"] {
   background: var(--muted);
+  cursor: progress;
 }
 
 .load-button[data-state="loading"] .load-button__icon {
   display: inline-block;
 }
 
-.load-button[data-state="success"] {
-  background: var(--success);
+.load-button[data-state="loaded"] {
+  background: var(--accent);
 }
 
 .load-button[data-state="error"] {
