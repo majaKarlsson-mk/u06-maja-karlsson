@@ -12,4 +12,8 @@ export function addSavedSite(savedSites: SavedSite[], site: Site, walkMinutes: n
         return savedSites.map(s => s.id === site.id ? { ...s, walkMinutes } : s);
     }
     return [...savedSites, {...site, walkMinutes }];
+};
+
+export function removeSaveSite(savedSites: SavedSite[], siteId: number): SavedSite[]{
+    return savedSites.filter(s => s.id !== siteId);
 }

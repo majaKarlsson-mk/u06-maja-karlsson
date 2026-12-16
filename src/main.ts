@@ -2,7 +2,7 @@ import type { Site, State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
 import { parseDepartures, parseSites, parseSavedSites } from "./parse";
-import { addSavedSite } from "./sites";
+import { addSavedSite, removeSaveSite } from "./sites";
 import { createSavedSiteElement, renderDepartures, renderList, renderRefreshButton, renderSearchResults } from "./render";
 import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
 
@@ -120,6 +120,16 @@ function saveSite(site: Site, walkMinutes: number): void {
   render();
 }
 
+function removeSite(siteId: number): void {
+  state.savedSites = removeSaveSite(state.savedSites, siteId);
+  writeToStorage(SAVE_SITES_KEY, state.savedSites);
+  if(state.selectedSiteId === siteId) {
+    state.selectedSiteId = null;
+    state.departures = { kind: "idle" };
+  }
+  render();
+}
+
 function loadSavedSites(): void {
   try {
     const parsed = parseSavedSites(readStorage(SAVE_SITES_KEY));
@@ -208,6 +218,12 @@ el.savedSitesList.addEventListener("click", (event) => {
 
   const siteId = Number(listItem.dataset.siteId);
   if (!siteId) return
+
+  if(button.dataset.action === "remove") {
+    removeSite(siteId);
+    return;
+  }
+
   state.selectedSiteId = siteId;
   void loadDepartures(siteId);
 })

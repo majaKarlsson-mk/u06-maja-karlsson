@@ -249,6 +249,10 @@ body {
   cursor: pointer;
 }
 
+#saved-stops .search-result__name {
+  margin-right: auto;
+}
+
 .search-result__button:hover {
   background: var(--accent);
   color: var(--on-accent);
