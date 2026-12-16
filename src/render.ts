@@ -4,10 +4,20 @@
 // för gränsen har redan lovat det.
 
 import { countMinutesBetween, getDepartureTime } from "./catch";
-import type { CatchChance, Departure, LoadState, SavedSite, Site, Status } from "./types";
+import type { CatchChance, Departure, LoadState, SavedSite, Site, Status, TransportMode } from "./types";
 import { assertNever } from "./utils";
 import { catchChance } from "./catch";
 import { searchSites } from "./sites";
+
+const MODE_LABEL: Record<TransportMode, string> = {
+  BUS: "Buss",
+  METRO: "Tunnelbana",
+  TRAIN: "Tåg",
+  TRAM: "Spårvagn",
+  FERRY: "Färja",
+  SHIP: "Båt",
+  TAXI: "Taxi"
+}
 
 export function createSiteElement(site: Site, index: number): HTMLLIElement {
   const li = document.createElement("li");
@@ -94,7 +104,11 @@ export function createDepartureElement(departure: Departure, chance: CatchChance
     minute: "2-digit"
   }); 
 
-  li.append(line, destination, time, status);
+  const mode = document.createElement("span");
+  mode.textContent = MODE_LABEL[departure.mode];
+  mode.className = "departure__mode";
+
+  li.append(line, destination, time, status, mode);
   return li;
 }
 
@@ -129,7 +143,7 @@ export function renderDepartures(list: HTMLElement,
         renderList(
           list,
           load.data,
-          (departure, i) => createDepartureElement(departure, catchChance(departure, walkMinutes, now), i),
+          (departure, i) => createDepartureElement(departure, catchChance(departure.status, walkMinutes, now), i),
           "Inga avgångar just nu",
         );
         if (load.skipped > 0) {
