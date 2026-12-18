@@ -1,4 +1,4 @@
-import type { Site, State } from "./types";
+import type { SavedSite, Site, State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
 import { parseDepartures, parseSites, parseSavedSites } from "./parse";
@@ -113,20 +113,22 @@ async function loadDepartures(siteId: number): Promise<void> {
   render();
 }
 
-function saveSite(site: Site, walkMinutes: number): void {
-  state.savedSites = addSavedSite(state.savedSites, site, walkMinutes);
+function updateSavedSites(change: (sites: SavedSite[]) => SavedSite[]): void {
+  state.savedSites = change(state.savedSites);
   writeToStorage(SAVE_SITES_KEY, state.savedSites);
   render();
 }
 
+function saveSite(site: Site, walkMinutes: number): void {
+  updateSavedSites(sites => addSavedSite(sites, site, walkMinutes))
+}
+
 function removeSite(siteId: number): void {
-  state.savedSites = removeSaveSite(state.savedSites, siteId);
-  writeToStorage(SAVE_SITES_KEY, state.savedSites);
-  if(state.selectedSiteId === siteId) {
+  if (state.selectedSiteId === siteId) {
     state.selectedSiteId = null;
     state.departures = { kind: "idle" };
   }
-  render();
+  updateSavedSites(sites => removeSaveSite(sites, siteId));
 }
 
 function loadSavedSites(): void {
@@ -153,6 +155,26 @@ function setQuery(query: string): void {
 
 // ---------- 4. Wiring – lyssna på vad användaren vill, anropa en action ----------
 
+function onSiteClick(
+  list: HTMLElement,
+  handler: (siteId: number, button: HTMLButtonElement) => void,
+): void {
+  list.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    const listItem = button.closest("li[data-site-id]");
+    if (!(listItem instanceof HTMLElement)) return;
+
+    const siteId = Number(listItem.dataset.siteId);
+    if (!siteId) return;
+
+    handler(siteId, button);
+  })
+}
+
 loadSavedSites();
 void loadSites();
 
@@ -165,27 +187,17 @@ el.siteForm.addEventListener("submit", (event) => event.preventDefault());
 el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value));
 
 // Lyssnare på sitelist resultaren
-el.searchResults.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const button = event.target.closest("button");
-  if (!button) return;
-
-  const listItem = button.closest("li[data-site-id]");
-  if (!(listItem instanceof HTMLElement)) return;
-
-  const siteId = Number(listItem.dataset.siteId);
-  if (!siteId) return;
-
+onSiteClick(el.searchResults, (siteId) => {
   if (state.sites.kind !== "loaded") return;
   const site = state.sites.data.find(s => s.id === siteId);
-  if(!site) return;
-  
+  if (!site) return; 
+
   el.saveDialog.dataset.siteId = String(siteId);
   el.saveDialogTitle.textContent = `Ange gångtiden till hållplatsen: ${site.name}`;
   el.walkInput.value = "";
   el.saveDialog.returnValue = "";
   el.saveDialog.showModal();
-});
+})
 
 // Lyssnare för dialog
 el.saveDialog.addEventListener("close", () => {
@@ -207,23 +219,14 @@ el.saveDialog.addEventListener("close", () => {
 el.cancelButton.addEventListener("click", () => el.saveDialog.close("cancel"));
 
 // Sparade avgångar
-el.savedSitesList.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const button = event.target.closest("button");
-  if (!button) return;
+onSiteClick(el.savedSitesList, (siteId, button) => {
 
-  const listItem = button.closest("li[data-site-id]");
-  if (!(listItem instanceof HTMLElement)) return;
-
-  const siteId = Number(listItem.dataset.siteId);
-  if (!siteId) return
-
-  if(button.dataset.action === "remove") {
+  if (button.dataset.action === "remove") {
     removeSite(siteId);
     return;
   }
-
   state.selectedSiteId = siteId;
   void loadDepartures(siteId);
 })
+
  
