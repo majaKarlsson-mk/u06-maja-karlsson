@@ -1,0 +1,17 @@
+{
+    "departures": [
+      { "destination": "Hässelby strand", "line": { "designation": "19", "transport_mode":
+  "METRO" },
+        "scheduled": "2027-01-11T08:00:00", "expected": "2027-01-11T08:03:00", "state":
+  "EXPECTED" },
+      { "destination": "Skarpnäck", "line": { "designation": "17", "transport_mode": "METRO"
+  },
+        "scheduled": "2027-01-11T08:05:00", "state": "CANCELLED" },
+      { "destination": "", "line": { "designation": "18", "transport_mode": "METRO" },
+        "scheduled": "2027-01-11T08:10:00" },
+      { "destination": "Mars", "line": { "designation": "1", "transport_mode": "ROCKET" },
+        "scheduled": "2027-01-11T08:15:00" },
+      { "destination": "Farsta", "line": { "designation": "18", "transport_mode": "METRO" },
+        "scheduled": "inte ett datum" }
+    ]
+  }

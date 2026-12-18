@@ -1,3 +1,6 @@
+import type { DepartureSource } from "./types";
+import { parseDepartures, parseSites } from "./parse";
+
 export const SITES_URL = "/data/sites.json";
 
 export function departureURL(siteId: number): string {
@@ -19,4 +22,15 @@ export async function fetchJson(url: string): Promise<unknown> {
 
   const data: unknown = await response.json();
   return data;
+}
+
+
+export function createHTTPSource(
+  sitesURL: string,
+  departuresURL: (siteId: number) => string,
+): DepartureSource {
+  return {
+    getSites: async () => parseSites(await fetchJson(sitesURL)),
+    getDepartures: async (siteId) => parseDepartures(await fetchJson(departuresURL(siteId))),
+  };
 }

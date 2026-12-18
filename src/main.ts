@@ -1,18 +1,22 @@
 import type { SavedSite, Site, State } from "./types";
 import "./style.css";
-import { departureURL, fetchJson, SITES_URL } from "./api";
-import { parseDepartures, parseSites } from "./parse";
+import { createHTTPSource, departureURL, SITES_URL } from "./api";
 import { addSavedSite, removeSaveSite } from "./sites";
 import { createSavedSiteElement, renderDepartures, renderList, renderRefreshButton, renderSearchResults } from "./render";
 import { createLocalStore} from "./storage";
 import { errorMessage } from "./utils";
 
-// Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
-// Vilken hållplats, när källan är sl: ?site=1002
-// Hur långsamt nätet låtsas vara: ?latency=1500 (millisekunder, standard 800)
-// const params = new URLSearchParams(location.search);
-// const url = urlFor(params.get("source"), params.get("site") ?? "1002");
-// const latency = Number(params.get("latency") ?? 800);
+
+
+function departuresUrlFor(source: string | null): (siteId: number) => string {
+  if (source === "trasig") return () => "/data/departures-trasig.json";
+  return departureURL;
+}
+
+const params = new URLSearchParams(location.search);
+const source = createHTTPSource(SITES_URL, departuresUrlFor(params.get("source")));
+const store = createLocalStore(localStorage, "savedSite");
+
 
 // ---------- 1. el – alla delar av sidan som vi uppdaterar ----------
 
@@ -55,8 +59,6 @@ const el = {
   cancelButton: findButton("#cancel-button"),
 };
 
-const store = createLocalStore(localStorage, "savedSite");
-
 // ---------- 2. state – allt appen vet just nu ----------
 
 // state innehåller bara appens egna typer, aldrig unknown.
@@ -89,8 +91,7 @@ async function loadSites(): Promise<void> {
   state.sites = { kind: "loading" };
   render();
   try {
-    const data = await fetchJson(SITES_URL);
-    const parsed = parseSites(data);
+    const parsed = await source.getSites();
     state.sites = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
 
   } catch (error) {
@@ -103,9 +104,8 @@ async function loadDepartures(siteId: number): Promise<void> {
   state.departures = { kind: "loading" };
   render();
   try {
-    const data = await fetchJson(departureURL(siteId));
+    const parsed = await source.getDepartures(siteId);
     if (siteId !== state.selectedSiteId) return; // undvik att anropa nya avgångar om användaren har hunnit välja något annat innan svaret har kommit.
-    const parsed = parseDepartures(data);
     state.departures = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
 
   } catch (error) {
@@ -151,9 +151,6 @@ function setQuery(query: string): void {
   state.query = query;
   render();
 }
-
-
-
 
 // ---------- 4. Wiring – lyssna på vad användaren vill, anropa en action ----------
 

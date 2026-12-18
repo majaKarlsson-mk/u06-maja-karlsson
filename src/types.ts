@@ -80,3 +80,8 @@ export type SavedSitesStore = {
   save(sites: SavedSite[]): void;
 };
 
+export type DepartureSource = {
+  getSites(): Promise<ParsedList<Site>>;
+  getDepartures(siteId: number): Promise<ParsedList<Departure>>;
+}
+
