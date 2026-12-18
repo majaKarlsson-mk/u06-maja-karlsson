@@ -1,10 +1,10 @@
 import type { SavedSite, Site, State } from "./types";
 import "./style.css";
 import { departureURL, fetchJson, SITES_URL } from "./api";
-import { parseDepartures, parseSites, parseSavedSites } from "./parse";
+import { parseDepartures, parseSites } from "./parse";
 import { addSavedSite, removeSaveSite } from "./sites";
 import { createSavedSiteElement, renderDepartures, renderList, renderRefreshButton, renderSearchResults } from "./render";
-import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
+import { createLocalStore} from "./storage";
 import { errorMessage } from "./utils";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
@@ -54,6 +54,8 @@ const el = {
   walkInput: findInput("#walk-minutes"),
   cancelButton: findButton("#cancel-button"),
 };
+
+const store = createLocalStore(localStorage, "savedSite");
 
 // ---------- 2. state – allt appen vet just nu ----------
 
@@ -115,7 +117,7 @@ async function loadDepartures(siteId: number): Promise<void> {
 
 function updateSavedSites(change: (sites: SavedSite[]) => SavedSite[]): void {
   state.savedSites = change(state.savedSites);
-  writeToStorage(SAVE_SITES_KEY, state.savedSites);
+  store.save(state.savedSites);
   render();
 }
 
@@ -133,7 +135,7 @@ function removeSite(siteId: number): void {
 
 function loadSavedSites(): void {
   try {
-    const parsed = parseSavedSites(readStorage(SAVE_SITES_KEY));
+    const parsed = store.load();
     state.savedSites = parsed.items;
     if (parsed.skipped > 0) {
       state.notice = `${parsed.skipped} sparade hållplatser gick inte att hämta`;

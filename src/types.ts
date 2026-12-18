@@ -74,3 +74,9 @@ export type State = {
   query: string,
   notice: string | null;
 }
+
+export type SavedSitesStore = {
+  load(): ParsedList<SavedSite>;
+  save(sites: SavedSite[]): void;
+};
+
