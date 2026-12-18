@@ -5,6 +5,7 @@ import { parseDepartures, parseSites, parseSavedSites } from "./parse";
 import { addSavedSite, removeSaveSite } from "./sites";
 import { createSavedSiteElement, renderDepartures, renderList, renderRefreshButton, renderSearchResults } from "./render";
 import { readStorage, writeToStorage, SAVE_SITES_KEY } from "./storage";
+import { errorMessage } from "./utils";
 
 // Vilken data som laddas: ?source=events (standard) | trasig | sl | broken
 // Vilken hållplats, när källan är sl: ?site=1002
@@ -91,8 +92,7 @@ async function loadSites(): Promise<void> {
     state.sites = { kind: "loaded", data: parsed.items, skipped: parsed.skipped };
 
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    state.sites = { kind: "error", message: message };
+    state.sites = { kind: "error", message: errorMessage(error) };
   }
   render();
 }
@@ -108,8 +108,7 @@ async function loadDepartures(siteId: number): Promise<void> {
 
   } catch (error) {
     if (siteId !== state.selectedSiteId) return;
-    const message = error instanceof Error ? error.message : String(error);
-    state.departures = { kind: "error", message: message };
+    state.departures = { kind: "error", message: errorMessage(error) };
   }
   render();
 }
