@@ -3,10 +3,9 @@
 // Filen tar emot ListItem, inte unknown. Den behöver inte fråga om titeln finns,
 // för gränsen har redan lovat det.
 
-import { countMinutesBetween, getDepartureTime } from "./catch";
+import { countMinutesBetween, getDepartureTime, catchChance  } from "./catch";
 import type { CatchChance, Departure, LoadState, SavedSite, Site, Status, TransportMode } from "./types";
 import { assertNever } from "./utils";
-import { catchChance } from "./catch";
 import { searchSites } from "./sites";
 
 const MODE_LABEL: Record<TransportMode, string> = {
@@ -19,19 +18,28 @@ const MODE_LABEL: Record<TransportMode, string> = {
   TAXI: "Taxi"
 }
 
-export function createSiteElement(site: Site, index: number): HTMLLIElement {
-  const li = document.createElement("li");
-  li.className = "search-result";
-  li.style.setProperty("--i", String(index));
+function makeElement<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  text = "",
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function createSiteRow(site: Site, ...buttons: HTMLButtonElement[]): HTMLLIElement {
+  const li = makeElement("li", "search-result");
   li.dataset.siteId = String(site.id);
+  li.append(makeElement("span", "search-result__name", site.name), ...buttons);
+  return li;
+}
 
-  const siteName = document.createElement("span");
-  siteName.className = "search-result__name";
-  siteName.textContent = site.name;
 
-  const saveBtn = createButton("Spara hållplats", "search-result__button");
-
-  li.append(siteName, saveBtn);
+export function createSiteElement(site: Site, index: number): HTMLLIElement {
+  const li = createSiteRow(site, makeElement("button", "search-result__button", "Spara hållplats"));
+  li.style.setProperty("--i", String(index));
   return li;
 }
 
@@ -48,72 +56,38 @@ function statusText(status: Status): string {
   }
 }
 
-function createButton(text: string, className: string){
-  const button = document.createElement("button");
-  button.className = className;
-  button.textContent = text;
-  return button;
-}
-
 export function createSavedSiteElement(site: SavedSite) {
-  const li = document.createElement("li");
-  li.dataset.siteId = String(site.id);
-  // TODO kanske ändra klassnamnen.
-  li.className = "search-result";
-  const siteName = document.createElement("span");
-  siteName.className = "search-result__name";
-  siteName.textContent = site.name;
-
-  const showDeparturesBtn = createButton("Visa avgångar", "search-result__button");
-  showDeparturesBtn.dataset.action = "show";
-
-  const removeBtn = createButton("Ta bort", "search-result__button");
-  removeBtn.dataset.action = "remove";
-
-
-  li.append(siteName, showDeparturesBtn, removeBtn);
-  return li;
-
+  const show = makeElement("button", "search-result__button", "Visa avgångar");
+  show.dataset.action = "show";
+  const remove = makeElement("button", "search-result__button", "Ta bort");
+  remove.dataset.action = "remove";
+  return createSiteRow(site, show, remove)
 }
 
 export function createDepartureElement(departure: Departure, chance: CatchChance | null, index: number): HTMLLIElement {
-  const li = document.createElement("li");
-  li.className = "departure-item";
+  const li = makeElement("li", "departure-item");
   li.style.setProperty("--i", String(index));
 
-  const line = document.createElement("span");
-  line.className = "departure__name";
-  line.textContent = departure.line;
-
-  const destination = document.createElement("span");
-  destination.className = "departure__destination";
-  destination.textContent = departure.destination;
-
-  const status = document.createElement("span");
-  status.textContent = statusText(departure.status);
-
-  // Lägg span med klass chance och visa chance
   if (chance !== null) {
-    const chanceEl = document.createElement("span");
-    chanceEl.className = "chance";
+    const chanceEl = makeElement("span", "chance", chance);
     chanceEl.dataset.chance = chance;
-    chanceEl.textContent = chance;
-    li.append(chanceEl)
+    li.append(chanceEl);
   }
 
   const departureTime = getDepartureTime(departure.status);
-  const time = document.createElement("time");
-  time.dateTime = departureTime.toISOString();
-  time.textContent = departureTime.toLocaleTimeString("sv-SE", {
+  const time = makeElement("time", "", departureTime.toLocaleTimeString("sv-SE", {
     hour: "2-digit",
-    minute: "2-digit"
-  }); 
+    minute: "2-digit",
+  }));
+  time.dateTime = departureTime.toISOString();
 
-  const mode = document.createElement("span");
-  mode.textContent = MODE_LABEL[departure.mode];
-  mode.className = "departure__mode";
-
-  li.append(mode, line, destination, time, status);
+  li.append(
+    makeElement("span", "departure__mode", MODE_LABEL[departure.mode]),
+    makeElement("span", "departure__name", departure.line),
+    makeElement("span", "departure__destination", departure.destination),
+    time,
+    makeElement("span", "", statusText(departure.status)),
+  );
   return li;
 }
 
@@ -161,10 +135,7 @@ export function renderDepartures(list: HTMLElement,
    }
 
 function createMessageElement(text: string): HTMLLIElement {
-  const li = document.createElement("li");
-  li.className = "list__empty"; // behåll klassen, så ser det ut som förut
-  li.textContent = text;
-  return li;
+  return makeElement("li", "list__empty", text);
 }
 
 function renderMessage(el: HTMLElement, text: string){
