@@ -74,6 +74,11 @@ const state: State = {
 
 // ---------- 3. Actions – de enda funktionerna som ändrar något ----------
 
+function findSite(siteId: number): Site | undefined {
+  if (state.sites.kind !== "loaded") return undefined;
+  return state.sites.data.find(s => s.id === siteId);
+ }
+
 // Ritar det som finns i state just nu.
 function render(): void {
 
@@ -152,6 +157,22 @@ function setQuery(query: string): void {
   render();
 }
 
+function selectSite(siteId: number): void {
+  state.selectedSiteId = siteId;
+  void loadDepartures(siteId);
+}
+
+function refreshDepartures(): void {
+  if (state.selectedSiteId === null) return;
+  void loadDepartures(state.selectedSiteId);
+}
+
+function confirmSave(site: Site, walkMinutes: number): void {
+  state.query = "";
+  saveSite(site, walkMinutes);
+  selectSite(site.id);
+}
+
 // ---------- 4. Wiring – lyssna på vad användaren vill, anropa en action ----------
 
 function onSiteClick(
@@ -177,18 +198,14 @@ function onSiteClick(
 loadSavedSites();
 void loadSites();
 
-el.loadButton.addEventListener("click", () => {
-  if(state.selectedSiteId === null) return;
-  loadDepartures(state.selectedSiteId);
-});
+el.loadButton.addEventListener("click", refreshDepartures);
 
 el.siteForm.addEventListener("submit", (event) => event.preventDefault());
 el.searchInput.addEventListener("input", () => setQuery(el.searchInput.value));
 
 // Lyssnare på sitelist resultaren
 onSiteClick(el.searchResults, (siteId) => {
-  if (state.sites.kind !== "loaded") return;
-  const site = state.sites.data.find(s => s.id === siteId);
+  const site = findSite(siteId);
   if (!site) return; 
 
   el.saveDialog.dataset.siteId = String(siteId);
@@ -196,36 +213,28 @@ onSiteClick(el.searchResults, (siteId) => {
   el.walkInput.value = "";
   el.saveDialog.returnValue = "";
   el.saveDialog.showModal();
-})
+});
 
 // Lyssnare för dialog
 el.saveDialog.addEventListener("close", () => {
   if (el.saveDialog.returnValue !== "save") return;
   
-  const siteId = Number(el.saveDialog.dataset.siteId);
-  if (state.sites.kind !== "loaded") return;
-  const site = state.sites.data.find(s => s.id === siteId);
+  const site = findSite(Number(el.saveDialog.dataset.siteId));
   if (!site) return;
 
   el.searchInput.value = "";
-  state.query = "";
-
-  state.selectedSiteId = site.id;
-  saveSite(site, el.walkInput.valueAsNumber);
-  void loadDepartures(site.id);
+  confirmSave(site, el.walkInput.valueAsNumber);
 });
 
 el.cancelButton.addEventListener("click", () => el.saveDialog.close("cancel"));
 
 // Sparade avgångar
 onSiteClick(el.savedSitesList, (siteId, button) => {
-
   if (button.dataset.action === "remove") {
     removeSite(siteId);
-    return;
+  } else {
+    selectSite(siteId)
   }
-  state.selectedSiteId = siteId;
-  void loadDepartures(siteId);
-})
+});
 
  
