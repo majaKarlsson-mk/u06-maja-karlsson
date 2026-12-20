@@ -77,7 +77,7 @@ export type State = {
 
 export type SavedSitesStore = {
   load(): ParsedList<SavedSite>;
-  save(sites: SavedSite[]): void;
+  save(sites: Readonly<SavedSite[]>): void;
 };
 
 export type DepartureSource = {
