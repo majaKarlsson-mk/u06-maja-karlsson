@@ -1,6 +1,6 @@
 import type { SavedSite, Site } from "./types";
 
-export function searchSites(sites: Readonly<SavedSite[]>, query: string): Site[] {
+export function searchSites(sites: Readonly<Site[]>, query: string): Site[] {
     const q = query.trim().toLowerCase();
     if (q === "") return [];
     return sites.filter(site => site.name.trim().toLowerCase().includes(q))
