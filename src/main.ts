@@ -85,7 +85,7 @@ function render(): void {
   const now = new Date();
   const walkMinutes = state.savedSites.find(s => s.id === state.selectedSiteId)?.walkMinutes ?? 0;
 
-  if (state.notice !== null) el.status.textContent = state.notice;
+  el.status.textContent = state.notice ?? "";
   renderRefreshButton(el.loadButton, el.loadLabel, state.departures);
   renderSearchResults(el.searchResults, state.sites, state.query);
   renderDepartures(el.departureList, state.departures, walkMinutes, now);
@@ -164,6 +164,7 @@ function setQuery(query: string): void {
 
 function selectSite(siteId: number): void {
   state.selectedSiteId = siteId;
+  state.notice = null;
   void loadDepartures(siteId);
 }
 
@@ -174,8 +175,8 @@ function refreshDepartures(): void {
 
 function confirmSave(site: Site, walkMinutes: number): void {
   state.query = "";
-  saveSite(site, walkMinutes);
   selectSite(site.id);
+  saveSite(site, walkMinutes);
 }
 
 // ---------- 4. Wiring – lyssna på vad användaren vill, anropa en action ----------
