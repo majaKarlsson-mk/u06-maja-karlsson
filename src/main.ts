@@ -122,7 +122,12 @@ async function loadDepartures(siteId: number): Promise<void> {
 
 function updateSavedSites(change: (sites: SavedSite[]) => SavedSite[]): void {
   state.savedSites = change(state.savedSites);
-  store.save(state.savedSites);
+  try {
+    store.save(state.savedSites);
+    state.notice = null;
+  } catch {
+    state.notice = "Ändringen kunde inte sparas."
+  }
   render();
 }
 
