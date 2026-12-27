@@ -15,6 +15,7 @@
 // och behöver därför inte kontrollera något en gång till.
 
 import { TRANSPORT_MODES, type Departure, type Site, type TransportMode, type Status, type ParsedList, type SavedSite } from "./types";
+import { countMinutesBetween } from "./catch";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -47,7 +48,7 @@ export function parseDeparture(data: unknown): Departure | null {
   let status: Status;
   if (data.state === "CANCELLED") {
     status = { kind: "cancelled", scheduled };
-  } else if (expected && expected.getTime() > scheduled.getTime()) {
+  } else if (expected && countMinutesBetween(scheduled, expected) >= 1) {
     status = { kind: "late", scheduled, expected };
   } else {
     status = { kind: "onTime", time: expected ?? scheduled };
